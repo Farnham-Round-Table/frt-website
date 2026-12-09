@@ -85,6 +85,9 @@ recipients. Nobody can read anything from the browser, and the committee address
 or this repository. The form only works when served by Firebase Hosting (live or a preview URL), because it
 loads the project config from `/__/firebase/init.json`. Preview URLs use the real database and send real email.
 
+The form uses a local copy of the Firebase SDK, `public/vendor/firebase.js` (Firestore Lite), built from
+`tools/firebase-bundle` with `npm ci && npm run build` there. Rebuild it to update the SDK version.
+
 Pushes to `main` deploy the function and the rules (the `backend` job in the workflow) after the website.
 
 ### Setup (one time)
@@ -155,5 +158,5 @@ cd functions && npm ci && cd ..
 firebase emulators:start --only firestore,functions,hosting
 ```
 
-Put test values in `functions/.secret.local` (`SMTP_USER=...`, `SMTP_PASSWORD=...`) and an SMTP test server in
+On `localhost` the form writes to the Firestore emulator. Put test values in `functions/.secret.local` (`SMTP_USER=...`, `SMTP_PASSWORD=...`) and an SMTP test server in
 `functions/.env.local`; both files are git-ignored.

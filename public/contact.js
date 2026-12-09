@@ -2,10 +2,10 @@
 // emailContactMessage Cloud Function (functions/index.js) then emails it.
 // The Firebase config comes from Hosting's reserved /__/firebase/init.json,
 // so this only works when served by Firebase Hosting (including preview channels).
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+// vendor/firebase.js is a local build of the Firebase SDK (see tools/firebase-bundle).
 import {
-  getFirestore, collection, addDoc, serverTimestamp,
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+  initializeApp, getFirestore, connectFirestoreEmulator, collection, addDoc, serverTimestamp,
+} from "./vendor/firebase.js";
 
 // Must match the form's <select>, firestore.rules and functions/index.js.
 const RECIPIENTS = [
@@ -19,6 +19,7 @@ const button = form.querySelector("button[type=submit]");
 function show(message, kind) {
   status.textContent = message;
   status.className = "form-status " + kind;
+  status.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 let dbPromise;
@@ -28,7 +29,14 @@ function getDb() {
       if (!r.ok) throw new Error(`Firebase config not available (HTTP ${r.status})`);
       return r.json();
     })
-    .then((config) => getFirestore(initializeApp(config)));
+    .then((config) => {
+      const db = getFirestore(initializeApp(config));
+      // `firebase emulators:start` serves the site on localhost: use the local Firestore.
+      if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+        connectFirestoreEmulator(db, "127.0.0.1", 8080);
+      }
+      return db;
+    });
   return dbPromise;
 }
 
