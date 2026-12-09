@@ -25,7 +25,7 @@ let dbPromise;
 function getDb() {
   dbPromise ??= fetch("/__/firebase/init.json")
     .then((r) => {
-      if (!r.ok) throw new Error("Firebase config not available");
+      if (!r.ok) throw new Error(`Firebase config not available (HTTP ${r.status})`);
       return r.json();
     })
     .then((config) => getFirestore(initializeApp(config)));
@@ -63,7 +63,8 @@ form.addEventListener("submit", async (event) => {
     show("Thanks, your message has been sent.", "ok");
   } catch (err) {
     console.error(err);
-    show("Sorry, your message could not be sent. Please try again later or contact us on Facebook.", "error");
+    const code = err.code || err.message || "unknown error";
+    show(`Sorry, your message could not be sent (${code}). Please try again later or contact us on Facebook.`, "error");
   } finally {
     button.disabled = false;
   }
