@@ -132,6 +132,11 @@ article > header { margin-bottom: 1.5rem; }
   padding: 0.7rem 2rem; font: inherit; font-weight: 500; cursor: pointer;
 }
 .contact-form button:hover { background: #e59a1c; }
+.contact-form button:disabled { opacity: 0.6; cursor: wait; }
+.contact-form .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.form-status { font-weight: 500; min-height: 1.5em; }
+.form-status.ok { color: #1b7a3a; }
+.form-status.error { color: #b3261e; }
 
 /* Social icons */
 .social { list-style: none; padding: 0; margin: 1rem 0; display: flex; gap: 1.25rem; }

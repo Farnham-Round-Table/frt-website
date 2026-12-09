@@ -51,13 +51,16 @@
 </div>
 </div>
 <h3>Get in Touch</h3>
-<form action="https://formspree.io/f/your-form-id" class="contact-form" method="post">
-<p><label for="your-name">Your Name (required)</label><input id="your-name" maxlength="400" name="name" required="" type="text"/></p>
-<p><label for="your-email">Your Email (required)</label><input id="your-email" maxlength="400" name="email" required="" type="email"/></p>
+<form class="contact-form" method="post">
+<p><label for="your-name">Your Name (required)</label><input autocomplete="name" id="your-name" maxlength="400" name="name" required="" type="text"/></p>
+<p><label for="your-email">Your Email (required)</label><input autocomplete="email" id="your-email" maxlength="400" name="email" required="" type="email"/></p>
 <p><label for="to-position">Recipient (required)</label><select id="to-position" name="recipient" required=""><option>Chairman</option><option>Vice-Chairman</option><option>Treasurer</option><option>Membership Secretary</option><option>Fireworks Committee</option></select></p>
 <p><label for="your-message">Your Message</label><textarea id="your-message" maxlength="2000" name="message" rows="10"></textarea></p>
+<p class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input autocomplete="off" id="website" name="website" tabindex="-1" type="text"/></p>
 <p><button type="submit">Send</button></p>
+<p aria-live="polite" class="form-status" role="status"></p>
 </form>
+<script src="../../contact.js" type="module"></script>
 </article>
 </main>
 </div>

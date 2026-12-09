@@ -36,5 +36,5 @@ Setup steps (Firebase project, GitHub secret, custom domain) are in [FIREBASE.md
 
 - Page content is plain HTML inside each file's `<main>` element.
 - The header navigation and footer are repeated in every page; when changing them, update every file.
-- The contact form (`public/about-us/contact/index.html`) needs a form-handling service, because static hosting cannot send email.
-  Replace the `action` URL on the form before going live.
+- The contact form (`public/about-us/contact/index.html` + `public/contact.js`) saves messages to Firestore,
+  and a Cloud Function (`functions/`) emails them; see the Contact form section of [FIREBASE.md](FIREBASE.md).
