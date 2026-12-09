@@ -141,6 +141,7 @@ Steps 1 to 5 are the console setup; 6 onwards are for the function.
    - Firebase Rules Admin
    - Service Usage Consumer
    - Artifact Registry Reader
+   - Cloud Datastore Viewer
 9. **Test**: submit the form, then check the new `contactMessages` document gets `delivery.state: "SUCCESS"`
    and the email arrives. Errors are also in Firebase console → Functions → Logs.
 
