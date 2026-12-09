@@ -27,6 +27,11 @@ Open `public/index.html` in a browser, or serve the folder:
 python3 -m http.server 8000 --directory public
 ```
 
+## Hosting
+
+The site is hosted on Firebase Hosting and deploys automatically from `main`.
+Setup steps (Firebase project, GitHub secret, custom domain) are in [FIREBASE.md](FIREBASE.md).
+
 ## Editing
 
 - Page content is plain HTML inside each file's `<main>` element.
