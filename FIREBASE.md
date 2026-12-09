@@ -118,8 +118,9 @@ Steps 1 to 5 are the console setup; 6 onwards are for the function.
    firebase functions:secrets:set SMTP_PASSWORD  # the 16-character app password
    ```
 
-   Emails come from that address, named "Farnham Round Table website". For another provider, put
-   `SMTP_HOST=...` and `SMTP_PORT=...` (465 = TLS, 587 = STARTTLS) in `functions/.env` and commit it.
+   Emails come from that address, named "Farnham Round Table website". The SMTP server and sender name
+   are in `functions/.env` (Gmail by default); change them there for another provider
+   (`SMTP_PORT` 465 = TLS, 587 = STARTTLS).
 7. **First deploy, from your computer** (as project owner). The first functions deploy turns on Google
    Cloud APIs and grants roles to Google's own service agents, which the GitHub service account isn't
    allowed to do:
