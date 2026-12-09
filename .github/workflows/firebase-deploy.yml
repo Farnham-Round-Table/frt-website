@@ -1,8 +1,8 @@
 # Deploys public/ to Firebase Hosting.
 #  - Push to main: deploys to the live site.
 #  - Pull request: deploys a temporary preview channel and comments the URL on the PR.
-# Both jobs skip until the repository variable FIREBASE_PROJECT_ID is set.
-# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (service account JSON key).
+# The Firebase project comes from .firebaserc. Both jobs skip their deploy until the
+# repository secret FIREBASE_SERVICE_ACCOUNT (service account JSON key) exists.
 name: Deploy to Firebase Hosting
 
 on:
@@ -13,30 +13,42 @@ on:
 
 jobs:
   live:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FIREBASE_PROJECT_ID != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: firebase-live
     steps:
+      - id: check
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "::warning::FIREBASE_SERVICE_ACCOUNT secret is not set; skipping deploy"; fi
       - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
       - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: steps.check.outputs.ready == 'true'
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
           channelId: live
 
   preview:
     # Forked PRs cannot read secrets, so only preview branches from this repo.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.FIREBASE_PROJECT_ID != ''
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       checks: write
       contents: read
       pull-requests: write
     steps:
+      - id: check
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "::warning::FIREBASE_SERVICE_ACCOUNT secret is not set; skipping deploy"; fi
       - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
       - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: steps.check.outputs.ready == 'true'
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
           expires: 7d

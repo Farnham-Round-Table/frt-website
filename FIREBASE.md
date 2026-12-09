@@ -45,11 +45,10 @@ create a JSON key, and paste the whole JSON into a repository secret named `FIRE
 
 ### 3. Turn on deploys
 
-In GitHub → repo **Settings → Secrets and variables → Actions → Variables**, add a repository variable
-`FIREBASE_PROJECT_ID` set to the project ID. The next push to `main` (or **Run workflow** on the
-*Deploy to Firebase Hosting* action) publishes the site at `https://<project-id>.web.app`.
-
-Also commit the real project ID into `.firebaserc` so the CLI picks it up locally.
+Deploys go to the project named in `.firebaserc` (`farnham-round-table`). Once the
+`FIREBASE_SERVICE_ACCOUNT` secret exists, the next push to `main` (or **Run workflow** on the
+*Deploy to Firebase Hosting* action) publishes the site at `https://farnham-round-table.web.app`.
+Until then the deploy step is skipped with a warning.
 
 ### 4. Custom domain
 
