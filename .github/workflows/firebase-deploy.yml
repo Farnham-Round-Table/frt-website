@@ -1,5 +1,5 @@
-# Deploys public/ to Firebase Hosting.
-#  - Push to main: deploys to the live site.
+# Deploys public/ to Firebase Hosting, and the Cloud Functions + Firestore rules.
+#  - Push to main: deploys the live site, then functions/ and firestore.rules.
 #  - Pull request: deploys a temporary preview channel and comments the URL on the PR.
 # The Firebase project comes from .firebaserc. Both jobs skip their deploy until the
 # repository secret FIREBASE_SERVICE_ACCOUNT (service account JSON key) exists.
@@ -29,6 +29,37 @@ jobs:
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
+
+  backend:
+    # Cloud Functions (functions/) and Firestore security rules (firestore.rules).
+    # The service account needs extra roles for this; see FIREBASE.md.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: live
+    runs-on: ubuntu-latest
+    concurrency: firebase-backend
+    steps:
+      - id: check
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "::warning::FIREBASE_SERVICE_ACCOUNT secret is not set; skipping deploy"; fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+        if: steps.check.outputs.ready == 'true'
+        working-directory: functions
+      - uses: google-github-actions/auth@v2
+        if: steps.check.outputs.ready == 'true'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - run: npx --yes firebase-tools@15 deploy --only functions,firestore:rules --non-interactive --force
+        if: steps.check.outputs.ready == 'true'
 
   preview:
     # Forked PRs cannot read secrets, so only preview branches from this repo.

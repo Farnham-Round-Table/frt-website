@@ -1,15 +1,12 @@
 rules_version = '2';
 
-// The website can only ADD contact messages and queue emails to the fixed
+// The website can only ADD contact messages, in a fixed shape, to the fixed
 // committee recipients. Nobody can read anything from the browser; view
-// submissions in the Firebase console.
+// submissions in the Firebase console. The emailContactMessage function
+// (functions/index.js) sends the email and adds a delivery field using admin
+// access, which these rules do not restrict.
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function recipientIds() {
-      // Must match RECIPIENTS in public/contact.js and the mailRecipients documents.
-      return ['chairman', 'vice-chair', 'treasurer', 'membership', 'fireworks'];
-    }
 
     function str(v, min, max) {
       return v is string && v.size() >= min && v.size() <= max;
@@ -24,23 +21,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['name', 'email', 'recipient', 'message', 'createdAt'])
         && str(request.resource.data.name, 1, 400)
         && isEmail(request.resource.data.email)
+        // Keep in step with the form, public/contact.js and functions/index.js.
         && request.resource.data.recipient in ['Chairman', 'Vice-Chairman', 'Treasurer', 'Membership Secretary', 'Fireworks Committee']
         && str(request.resource.data.message, 0, 2000)
         && request.resource.data.createdAt == request.time;
-      allow read, update, delete: if false;
-    }
-
-    // Watched by the Trigger Email extension, which writes delivery status back
-    // with admin access (rules do not apply to it).
-    match /mail/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['toUids', 'replyTo', 'message'])
-        && request.resource.data.toUids is list
-        && request.resource.data.toUids.size() == 1
-        && request.resource.data.toUids[0] in recipientIds()
-        && isEmail(request.resource.data.replyTo)
-        && request.resource.data.message.keys().hasOnly(['subject', 'text'])
-        && str(request.resource.data.message.subject, 1, 600)
-        && str(request.resource.data.message.text, 1, 4000);
       allow read, update, delete: if false;
     }
 

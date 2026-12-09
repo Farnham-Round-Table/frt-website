@@ -1,21 +1,16 @@
-// Contact form: stores each submission in Firestore (contactMessages) and queues
-// an email for the Firebase "Trigger Email" extension (mail collection).
+// Contact form: stores each submission in Firestore (contactMessages). The
+// emailContactMessage Cloud Function (functions/index.js) then emails it.
 // The Firebase config comes from Hosting's reserved /__/firebase/init.json,
 // so this only works when served by Firebase Hosting (including preview channels).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
-  getFirestore, collection, doc, writeBatch, serverTimestamp,
+  getFirestore, collection, addDoc, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-// Must match the recipient documents in the mailRecipients collection
-// and the list in firestore.rules.
-const RECIPIENTS = {
-  "Chairman": "chairman",
-  "Vice-Chairman": "vice-chair",
-  "Treasurer": "treasurer",
-  "Membership Secretary": "membership",
-  "Fireworks Committee": "fireworks",
-};
+// Must match the form's <select>, firestore.rules and functions/index.js.
+const RECIPIENTS = [
+  "Chairman", "Vice-Chairman", "Treasurer", "Membership Secretary", "Fireworks Committee",
+];
 
 const form = document.querySelector("form.contact-form");
 const status = form.querySelector(".form-status");
@@ -52,8 +47,7 @@ form.addEventListener("submit", async (event) => {
   const email = data.get("email").trim();
   const recipient = data.get("recipient");
   const message = data.get("message").trim();
-  const uid = RECIPIENTS[recipient];
-  if (!uid) {
+  if (!RECIPIENTS.includes(recipient)) {
     show("Please choose who the message is for.", "error");
     return;
   }
@@ -62,20 +56,9 @@ form.addEventListener("submit", async (event) => {
   show("Sending…", "pending");
   try {
     const db = await getDb();
-    const batch = writeBatch(db);
-    batch.set(doc(collection(db, "contactMessages")), {
+    await addDoc(collection(db, "contactMessages"), {
       name, email, recipient, message, createdAt: serverTimestamp(),
     });
-    batch.set(doc(collection(db, "mail")), {
-      toUids: [uid],
-      replyTo: email,
-      message: {
-        subject: `Website message for the ${recipient} from ${name}`,
-        text: `From: ${name} <${email}>\nTo: ${recipient}\n\n${message || "(no message)"}\n\n` +
-          "Sent from the contact form on farnhamroundtable.org.uk. Reply to this email to answer them.",
-      },
-    });
-    await batch.commit();
     form.reset();
     show("Thanks, your message has been sent.", "ok");
   } catch (err) {

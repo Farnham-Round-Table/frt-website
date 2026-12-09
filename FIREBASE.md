@@ -74,35 +74,30 @@ firebase emulators:start --only hosting   # serves on http://localhost:5000
 
 ## Contact form
 
-The contact page (`public/about-us/contact/`) uses `public/contact.js` to save each message in
-Cloud Firestore and email it to the chosen committee member through the
-[Trigger Email extension](https://extensions.dev/extensions/firebase/firestore-send-email).
-Each submission writes two documents in one go:
+The contact page (`public/about-us/contact/`) uses `public/contact.js` to save each message as a document
+in the Firestore collection `contactMessages`. The Cloud Function `emailContactMessage` (`functions/index.js`,
+region `europe-west2`) runs for each new document, looks up the chosen committee member's address in
+`mailRecipients`, and emails the message over SMTP with *Reply-To* set to the sender. It then adds a
+`delivery` field to the message: `state: "SUCCESS"`, or `state: "ERROR"` with the reason.
 
-- `contactMessages/<id>`: the message itself (name, email, recipient, message, time). Browse these in
-  Firebase console → Firestore Database.
-- `mail/<id>`: the email for the extension to send, addressed by `toUids` to one of the documents in
-  `mailRecipients`. The extension adds a `delivery` field showing whether it was sent.
+`firestore.rules` lets the website only *create* messages, in a fixed shape, to the five committee
+recipients. Nobody can read anything from the browser, and the committee addresses never appear in the page
+or this repository. The form only works when served by Firebase Hosting (live or a preview URL), because it
+loads the project config from `/__/firebase/init.json`. Preview URLs use the real database and send real email.
 
-`firestore.rules` lets the website only *create* these documents, in a fixed shape, and only to the five
-committee recipients. Nobody can read anything from the browser, and the committee email addresses never
-appear in the page. The form only works when served by Firebase Hosting (live or a preview URL), because it
-loads the project config from `/__/firebase/init.json`.
+Pushes to `main` deploy the function and the rules (the `backend` job in the workflow) after the website.
 
 ### Setup (one time)
 
-1. **Upgrade to the Blaze plan** (Firebase console → ⚙ → Usage and billing). Extensions need it.
-   At this site's volume everything stays inside the free allowances, so the expected bill is £0,
-   but add a budget alert (for example £5) in the same screen.
-2. **Register a web app**: Project settings → General → Your apps → Add app → Web. Tick
-   *Also set up Firebase Hosting* and pick the `farnham-round-table` site. This is what makes
-   `/__/firebase/init.json` work.
-3. **Create the Firestore database**: Build → Firestore Database → Create database, in **production mode**,
-   location **europe-west2 (London)**. The location can't be changed later.
-4. **Publish the rules**: either paste `firestore.rules` into Firestore → Rules and click Publish, or run
-   `firebase deploy --only firestore:rules`. Do this again whenever `firestore.rules` changes.
-5. **Add the recipients**: in Firestore → Start collection `mailRecipients`, then one document per recipient,
-   using these **document IDs** with a string field `email`:
+Steps 1 to 5 are the console setup; 6 onwards are for the function.
+
+1. **Blaze plan** (Firebase console → ⚙ → Usage and billing). Cloud Functions need it. At this site's volume
+   everything stays inside the free allowances; add a budget alert (for example £5) anyway.
+2. **Register a web app**: Project settings → General → Your apps → Add app → Web, linked to the Hosting site.
+3. **Firestore database** in production mode, location **europe-west2 (London)**.
+4. **Rules**: from now on the workflow publishes `firestore.rules`; the first time, paste it into
+   Firestore → Rules, or let the first deploy below do it.
+5. **Recipients**: collection `mailRecipients`, one document per recipient with a string field `email`:
 
    | Document ID | Form option |
    | --- | --- |
@@ -112,21 +107,53 @@ loads the project config from `/__/firebase/init.json`.
    | `membership` | Membership Secretary |
    | `fireworks` | Fireworks Committee |
 
-   Several can share the same address.
-6. **Install the Trigger Email extension** (Build → Extensions → *Trigger Email from Firestore*) with:
-   - Firestore location: the same as step 3 (`europe-west2`)
-   - Email documents collection: `mail`
-   - Users collection: `mailRecipients`
-   - Default FROM address: the sending address, e.g. `Farnham Round Table <website@yourdomain>`
-   - SMTP connection URI and password: from your email provider. For a Gmail or Google Workspace account,
-     turn on 2-step verification, create an [app password](https://myaccount.google.com/apppasswords), and use
-     URI `smtps://you@gmail.com@smtp.gmail.com:465` with the app password in the password field.
-     A transactional provider (Brevo, Mailgun, SendGrid, Amazon SES) works the same way and is better for a
-     shared `website@` sender.
-7. **Test**: submit the form on the live site, check the new documents in Firestore and the `delivery.state`
-   field on the `mail` document (`SUCCESS`, or `ERROR` with the reason).
+6. **SMTP login, stored in Secret Manager.** For Gmail or Google Workspace: turn on 2-step verification
+   for the sending account and create an [app password](https://myaccount.google.com/apppasswords). Then:
 
-Replies go straight to the person who wrote in, because each email sets `replyTo` to their address.
+   ```sh
+   firebase functions:secrets:set SMTP_USER      # the sending address, e.g. frt.website@gmail.com
+   firebase functions:secrets:set SMTP_PASSWORD  # the 16-character app password
+   ```
 
-To change the list of recipients, update the `<select>` in the contact page, `RECIPIENTS` in
-`public/contact.js`, the lists in `firestore.rules`, and the `mailRecipients` documents.
+   Emails come from that address, named "Farnham Round Table website". For another provider, put
+   `SMTP_HOST=...` and `SMTP_PORT=...` (465 = TLS, 587 = STARTTLS) in `functions/.env` and commit it.
+7. **First deploy, from your computer** (as project owner). The first functions deploy turns on Google
+   Cloud APIs and grants roles to Google's own service agents, which the GitHub service account isn't
+   allowed to do:
+
+   ```sh
+   git fetch origin && git checkout <this branch or main>
+   cd functions && npm ci && cd ..
+   firebase deploy --only functions,firestore:rules
+   ```
+
+   Say yes if it asks to enable APIs or set an artifact cleanup policy.
+8. **Let GitHub deploy from then on.** In Google Cloud console → IAM, find the service account whose key is
+   in the `FIREBASE_SERVICE_ACCOUNT` secret (`github-action-...@farnham-round-table.iam.gserviceaccount.com`)
+   and add these roles:
+   - Cloud Functions Admin
+   - Service Account User
+   - Secret Manager Viewer
+   - Firebase Rules Admin
+   - Service Usage Consumer
+   - Artifact Registry Reader
+9. **Test**: submit the form, then check the new `contactMessages` document gets `delivery.state: "SUCCESS"`
+   and the email arrives. Errors are also in Firebase console → Functions → Logs.
+
+### Changing things
+
+- **Recipients' addresses**: edit the `mailRecipients` documents. No deploy needed.
+- **The list of recipients**: update the `<select>` in the contact page, `RECIPIENTS` in `public/contact.js`
+  and `functions/index.js`, the list in `firestore.rules`, and the `mailRecipients` documents.
+- **The SMTP password**: run `firebase functions:secrets:set SMTP_PASSWORD` again, then redeploy the function
+  (push to `main` or `firebase deploy --only functions`).
+
+### Testing locally
+
+```sh
+cd functions && npm ci && cd ..
+firebase emulators:start --only firestore,functions,hosting
+```
+
+Put test values in `functions/.secret.local` (`SMTP_USER=...`, `SMTP_PASSWORD=...`) and an SMTP test server in
+`functions/.env.local`; both files are git-ignored.
