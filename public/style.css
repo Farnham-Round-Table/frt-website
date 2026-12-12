@@ -12,6 +12,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Reserve the scrollbar's space so opening the menu on a short page can't shift the layout sideways. */
+html { scrollbar-gutter: stable; }
+
 body {
   margin: 0;
   background: var(--bg);
@@ -51,6 +54,8 @@ figcaption { color: var(--muted); font-size: 0.9rem; text-align: center; margin-
 /* Header and navigation */
 .site-header { border-bottom: 1px solid var(--border); background: #fff; }
 .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 90px; }
+/* The logo keeps the top row 90px tall, so the logo and Menu button stay put when the mobile menu wraps open below them. */
+.logo { display: flex; align-items: center; min-height: 90px; }
 .logo img { display: block; width: 232px; }
 .nav-toggle { position: absolute; opacity: 0; pointer-events: none; }
 .nav-toggle-label { display: none; }
