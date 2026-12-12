@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// The website can only ADD contact messages, in a fixed shape, to the fixed
-// committee recipients. Nobody can read anything from the browser; view
+// The website can only ADD contact messages (in a fixed shape, to the fixed
+// committee recipients) and grant requests. Nobody can read anything from the browser; view
 // submissions in the Firebase console. The emailContactMessage function
 // (functions/index.js) sends the email and adds a delivery field using admin
 // access, which these rules do not restrict.
@@ -28,8 +28,32 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
-    // Everything else, including mailRecipients (the committee email addresses),
-    // is closed to the browser.
+    // Grant requests from public/grants/ (public/grants.js). Same idea as contact
+    // messages: the website can only add one, in a fixed shape, and never read them.
+    // The appendGrantRequestToSheet function adds the sheet field with admin access.
+    match /grantRequests/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['firstName', 'lastName', 'applicantType', 'organisation', 'email', 'phone', 'amount', 'purpose', 'notes', 'consent', 'createdAt'])
+        && request.resource.data.keys().hasAll(['firstName', 'lastName', 'applicantType', 'organisation', 'email', 'phone', 'amount', 'purpose', 'notes', 'consent', 'createdAt'])
+        && str(request.resource.data.firstName, 1, 100)
+        && str(request.resource.data.lastName, 1, 100)
+        && request.resource.data.applicantType in ['Organisation', 'Individual']
+        && str(request.resource.data.organisation, 0, 200)
+        && (request.resource.data.applicantType == 'Individual' || request.resource.data.organisation.size() > 0)
+        && isEmail(request.resource.data.email)
+        && str(request.resource.data.phone, 10, 20)
+        // Pounds, £1 to £100,000. Keep in step with MAX_AMOUNT in public/grants.js.
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 1
+        && request.resource.data.amount <= 100000
+        && str(request.resource.data.purpose, 20, 3000)
+        && str(request.resource.data.notes, 0, 2000)
+        && request.resource.data.consent == true
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // Everything else, including mailRecipients (the committee email addresses) and
+    // settings (the grant sheet ID), is closed to the browser.
     match /{document=**} {
       allow read, write: if false;
     }
