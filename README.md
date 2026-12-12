@@ -11,7 +11,6 @@ Inside `public/`, each page lives at the same path it had on the old site, as `<
 | --- | --- |
 | Home | `index.html` |
 | Charity Events | `events/index.html` (+ one folder per event) |
-| Blog | `blog/index.html`, posts under `YYYY/MM/DD/<slug>/` |
 | About Us, Contact, Donate | `about-us/…` |
 | Cookie, Privacy, Terms, Sitemap, Thank You | top-level folders |
 
