@@ -12,7 +12,7 @@ Inside `public/`, each page lives at the same path it had on the old site, as `<
 | Home | `index.html` |
 | Charity Events | `events/index.html` (+ one folder per event) |
 | About Us, Contact, Donate | `about-us/…` |
-| Cookie, Privacy, Terms, Sitemap, Thank You | top-level folders |
+| Privacy, Terms, Sitemap, Thank You | top-level folders |
 
 Images are in `public/images/`. Internal links are relative and point at `index.html` files,
 so the site works when opened straight from disk as well as from any static host
