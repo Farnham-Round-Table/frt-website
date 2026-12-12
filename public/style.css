@@ -7,7 +7,44 @@
   --bg: #ffffff;
   --footer-bg: #3a3a3a;
   --footer-text: #f0f0f0;
+  --link: #b36f00;
+  --link-hover: #000000;
+  --header-bg: #ffffff;
+  --menu-bg: #ffffff;
+  --menu-divider: #eeeeee;
+  --menu-shadow: rgba(0, 0, 0, 0.12);
+  --input-border: var(--border);
+  --button-hover: #e59a1c;
+  --focus: #000000;
+  --ok: #1b7a3a;
+  --error: #b3261e;
   --width: 1200px;
+  color-scheme: light dark;
+}
+
+/* Dark mode follows the visitor's device setting. Every colour pair here meets WCAG AA:
+   text 4.5:1 or more, and form borders, icons and focus rings 3:1 or more. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e8e8e8;          /* 14.8:1 on --bg */
+    --muted: #a8a8a8;         /* 7.6:1 on --bg */
+    --border: #3d3d3d;
+    --bg: #161616;
+    --footer-bg: #262626;
+    --footer-text: #f0f0f0;   /* 13.3:1 on --footer-bg */
+    --link: #fbaf33;          /* 9.7:1 on --bg */
+    --link-hover: #ffffff;
+    --header-bg: #161616;
+    --menu-bg: #242424;       /* submenu text 12.7:1, accent 8.3:1 */
+    --menu-divider: #333333;
+    --menu-shadow: rgba(0, 0, 0, 0.5);
+    --input-bg: #1f1f1f;      /* text 13.4:1 */
+    --input-border: #8a8a8a;  /* 5.2:1 on the page, 4.8:1 on the field */
+    --focus: #ffffff;
+    --ok: #6fd391;            /* 9.8:1 */
+    --error: #ff8a80;         /* 7.9:1 */
+  }
+  .contact-form input, .contact-form select, .contact-form textarea { background: var(--input-bg); color: var(--text); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -36,8 +73,8 @@ h3 { font-size: 1.625rem; }
 h4 { font-size: 1.25rem; }
 h5 { font-size: 1.0625rem; }
 
-a { color: #b36f00; }
-a:hover, a:focus { color: #000; }
+a { color: var(--link); }
+a:hover, a:focus { color: var(--link-hover); }
 
 img { max-width: 100%; height: auto; }
 figure { margin: 1.5em 0; }
@@ -46,17 +83,17 @@ figcaption { color: var(--muted); font-size: 0.9rem; text-align: center; margin-
 .container { max-width: var(--width); margin: 0 auto; padding: 0 20px; }
 
 .skip-link { position: absolute; left: -9999px; }
-.skip-link:focus { left: 1rem; top: 1rem; background: #fff; padding: 0.5rem 1rem; z-index: 10; }
+.skip-link:focus { left: 1rem; top: 1rem; background: var(--bg); padding: 0.5rem 1rem; z-index: 10; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 
 /* Header and navigation */
-.site-header { border-bottom: 1px solid var(--border); background: #fff; }
+.site-header { border-bottom: 1px solid var(--border); background: var(--header-bg); }
 .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 90px; }
 /* The logo keeps the top row 90px tall, so the logo and Menu button stay put when the mobile menu wraps open below them. */
 .logo { display: flex; align-items: center; min-height: 90px; }
-.logo img { display: block; width: 232px; }
+.logo picture, .logo img { display: block; width: 232px; }
 .nav-toggle { position: absolute; opacity: 0; pointer-events: none; }
 .nav-toggle-label { display: none; }
 .site-nav ul { list-style: none; margin: 0; padding: 0; }
@@ -67,21 +104,22 @@ figcaption { color: var(--muted); font-size: 0.9rem; text-align: center; margin-
 .site-nav .has-sub > a::after { content: " \25BE"; font-size: 0.8em; }
 .site-nav li ul {
   display: none; position: absolute; top: 100%; left: 0; min-width: 260px; z-index: 5;
-  background: #fff; border-top: 2px solid var(--accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  background: var(--menu-bg); border-top: 2px solid var(--accent); box-shadow: 0 4px 12px var(--menu-shadow);
 }
 .site-nav li:hover > ul, .site-nav li:focus-within > ul { display: block; }
-.site-nav li ul a { padding: 0.6rem 1rem; border-bottom: 1px solid #eee; }
+.site-nav li ul a { padding: 0.6rem 1rem; border-bottom: 1px solid var(--menu-divider); }
 
 @media (max-width: 920px) {
   .nav-toggle-label {
     display: block; cursor: pointer; padding: 0.5rem 1rem; border-radius: 3px;
     background: var(--accent); color: #000; font-weight: 500;
   }
-  .nav-toggle:focus-visible + .nav-toggle-label { outline: 2px solid #000; }
+  .nav-toggle:focus-visible + .nav-toggle-label { outline: 2px solid var(--focus); outline-offset: 2px; }
   .site-nav { display: none; width: 100%; padding-bottom: 1rem; }
   .nav-toggle:checked ~ .site-nav { display: block; }
   .site-nav > ul { flex-direction: column; }
-  .site-nav a { border-bottom: 1px solid #eee; }
+  .site-nav a { border-bottom: 1px solid var(--menu-divider); }
+  .site-nav li ul { background: transparent; }
   .site-nav .has-sub > a::after { content: none; }
   .site-nav li ul { display: block; position: static; box-shadow: none; border: 0; }
   .site-nav li ul a { padding-left: 2rem; }
@@ -129,19 +167,20 @@ article > header { margin-bottom: 1.5rem; }
 .contact-form { max-width: 640px; }
 .contact-form label { display: block; font-weight: 500; margin-bottom: 0.25rem; }
 .contact-form input, .contact-form select, .contact-form textarea {
-  width: 100%; padding: 0.6rem 0.75rem; font: inherit; border: 1px solid var(--border); border-radius: 2px;
+  width: 100%; padding: 0.6rem 0.75rem; font: inherit; border: 1px solid var(--input-border); border-radius: 2px;
 }
-.contact-form input:focus, .contact-form select:focus, .contact-form textarea:focus { border-color: var(--accent); outline: none; }
+.contact-form input:focus, .contact-form select:focus, .contact-form textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); outline: none; }
 .contact-form button {
   background: var(--accent); color: #000; border: 0; border-radius: 2px;
   padding: 0.7rem 2rem; font: inherit; font-weight: 500; cursor: pointer;
 }
-.contact-form button:hover { background: #e59a1c; }
+.contact-form button:hover { background: var(--button-hover); }
+.contact-form button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .contact-form button:disabled { opacity: 0.6; cursor: wait; }
 .contact-form .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .form-status { font-weight: 500; min-height: 1.5em; }
-.form-status.ok { color: #1b7a3a; }
-.form-status.error { color: #b3261e; }
+.form-status.ok { color: var(--ok); }
+.form-status.error { color: var(--error); }
 
 /* Social icons */
 .social { list-style: none; padding: 0; margin: 1rem 0; display: flex; gap: 1.25rem; }
