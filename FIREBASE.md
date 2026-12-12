@@ -162,3 +162,46 @@ firebase emulators:start --only firestore,functions,hosting
 
 On `localhost` the form writes to the Firestore emulator. Put test values in `functions/.secret.local` (`SMTP_USER=...`, `SMTP_PASSWORD=...`) and an SMTP test server in
 `functions/.env.local`; both files are git-ignored.
+
+## Grant request form
+
+The grant page (`public/grants/`) uses `public/grants.js` to check the answers in the browser and save each
+request as a document in the Firestore collection `grantRequests`. The Cloud Function
+`appendGrantRequestToSheet` (`functions/index.js`, region `europe-west2`) runs for each new document and adds
+it as a row to a Google Sheet, then adds a `sheet` field to the request: `state: "SUCCESS"` with the range
+it wrote, or `state: "ERROR"` with the reason. Firestore keeps every request even if the sheet step fails.
+
+`firestore.rules` lets the website only *create* requests, in a fixed shape (names, organisation or
+individual, email, phone, an amount of £1 to £100,000 stored as a number, purpose of 20 to 3,000 characters,
+optional notes, and consent). Nobody can read requests from the browser.
+
+The sheet's ID lives in Firestore, not this repository: document `settings/grantRequests`, string field
+`sheetId`, and optionally `sheetName` (the tab to write to; the first tab if left out). If the tab is empty,
+the function writes a header row first. Answers are written as plain text (`RAW`), so nothing typed into
+the form can run as a formula.
+
+### Setup (one time)
+
+1. **Turn on the Google Sheets API** for the project:
+   <https://console.cloud.google.com/apis/library/sheets.googleapis.com?project=farnham-round-table> → **Enable**.
+2. **Create the sheet** in the shared drive, for example "Website grant requests". Leave the first tab empty.
+3. **Find the function's service account.** Google Cloud console → IAM & Admin → IAM, the
+   *Default compute service account*: `<project number>-compute@developer.gserviceaccount.com`.
+   (Once the function is deployed, Firebase console → Functions → `appendGrantRequestToSheet` →
+   *Details* shows the same address.)
+4. **Share the sheet** with that address as **Editor** (untick *Notify people*). If Drive refuses because the
+   address is outside the organisation, a shared drive manager must turn on *Allow people outside the
+   organisation to access files* in the shared drive's settings, and the Google Workspace admin must allow
+   sharing outside the organisation (at least with that address).
+5. **Tell the function which sheet**: Firestore → Start collection `settings` → document ID `grantRequests`
+   → string field `sheetId` = the long ID in the sheet's URL, between `/d/` and `/edit`.
+6. **Deploy**: merging to `main` deploys the function and the rules. The GitHub service account already has
+   the roles it needs (see the contact form setup, step 8).
+7. **Test**: submit the form, then check the new `grantRequests` document gets `sheet.state: "SUCCESS"` and a
+   row appears. Errors are also in Firebase console → Functions → Logs.
+
+### Changing things
+
+- **A different sheet or tab**: edit `settings/grantRequests`. No deploy needed.
+- **Form fields or limits**: update `public/grants/index.html`, `public/grants.js`, the `grantRequests` rule in
+  `firestore.rules`, and `GRANT_SHEET_HEADERS` / `grantRow` in `functions/index.js` together.

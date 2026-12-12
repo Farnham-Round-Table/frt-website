@@ -182,6 +182,25 @@ article > header { margin-bottom: 1.5rem; }
 .form-status.ok { color: var(--ok); }
 .form-status.error { color: var(--error); }
 
+/* Grant request form (extends .contact-form) */
+.grant-form fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+.grant-form legend { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 600; font-size: 1.3rem; margin-bottom: 0.5rem; padding: 0; }
+.grant-form .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+@media (max-width: 600px) { .grant-form .field-row { grid-template-columns: 1fr; } }
+.grant-form .field { margin: 0 0 1rem; }
+.grant-form .label { display: block; font-weight: 500; margin-bottom: 0.25rem; }
+.grant-form label.choice { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: 400; margin: 0.35rem 0; }
+.grant-form label.choice input { width: auto; margin-top: 0.3rem; accent-color: var(--accent); flex: none; }
+.grant-form .hint { display: block; color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+.grant-form .field-error { display: block; color: var(--error); font-weight: 500; font-size: 0.95rem; }
+.grant-form .field-error:empty { display: none; }
+.grant-form [aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+.grant-form .money { display: flex; align-items: stretch; max-width: 16rem; }
+.grant-form .money-symbol { display: flex; align-items: center; padding: 0 0.75rem; border: 1px solid var(--input-border); border-right: 0; border-radius: 2px 0 0 2px; font-weight: 500; }
+.grant-form .money input { border-radius: 0 2px 2px 0; }
+.grant-form [hidden] { display: none; }
+.form-note { color: var(--muted); }
+
 /* Social icons */
 .social { list-style: none; padding: 0; margin: 1rem 0; display: flex; gap: 1.25rem; }
 .social a { color: inherit; display: inline-flex; }
